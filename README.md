@@ -1,131 +1,46 @@
-# ytterm – YouTube in the terminal
+# ytterm
 
-`ytterm` searches YouTube and plays videos right in your terminal. A headless
-browser (Playwright) plays the video; every frame is turned into coloured
-half-block characters (`▀`) and only the cells that changed are redrawn.
+**YouTube in your terminal.** Search, pick a video with the arrow keys and watch it
+drawn with coloured half-blocks – in a modern terminal emulator or on a bare Linux TTY.
 
-It runs in modern terminal emulators with 24-bit colour **and** on plain TTYs:
-the Linux virtual console (Ctrl+Alt+F3), serial and VT100-style terminals,
-256/16/8-colour terminals, with or without a UTF-8 locale.
+- 🔍 search with thumbnails, history and keyboard navigation
+- ▶️ seek, speed, quality, resume where you left off, play the next result
+- 🚫 skips and hides ads, skips sponsor segments ([SponsorBlock](https://sponsor.ajay.app))
+- 🖥️ 24-bit, 256, 16 and 8 colours (Linux console), ASCII art for VT100 / non-UTF-8 terminals
+- ⚙️ settings screen, saved to `~/.config/ytterm/config.json`
 
 ## Install
 
 ```sh
-pip install -r requirements.txt      # playwright + numpy
-playwright install firefox           # or: playwright install chromium
+pip install -r requirements.txt
+playwright install firefox        # or chromium (then use -b chromium)
 ```
 
-Python 3.8+ on Linux or macOS (it needs a POSIX terminal).
-
-## Usage
+## Use
 
 ```sh
-./ytterm.py                                  # search screen
-./ytterm.py never gonna give you up          # search, pick with the arrow keys
-./ytterm.py --first never gonna give you up  # play the first result
-./ytterm.py dQw4w9WgXcQ                      # video ID
-./ytterm.py https://youtu.be/dQw4w9WgXcQ --start 60
-./ytterm.py --tty lofi                       # Linux console / slow TTY preset
-./ytterm.py --color mono --charset ascii     # ASCII art, works on any terminal
+./ytterm.py                          # search screen
+./ytterm.py lofi hip hop             # search for something
+./ytterm.py -f lofi hip hop          # play the first result
+./ytterm.py https://youtu.be/dQw4w9WgXcQ
+./ytterm.py --tty lofi               # Linux console / slow terminal
 ```
 
-`./ytterm.py --help` lists all options and keys. Press `?` (or F1) in the app
-for the key list and `o` (or Ctrl-O / F2) for the settings.
+| Key | Action |
+|-----|--------|
+| `Enter` | search / play |
+| `space` | pause |
+| `←` `→` · `j` `l` · `↓` `↑` | seek 5 / 10 / 30 s |
+| `,` `.` | slower / faster |
+| `n` `p` | next / previous result |
+| `b` / `Esc` | back to results |
+| `o` · `?` | settings · help |
+| `q` | quit |
 
-### Keys
+The terminal is detected automatically. Override it with `--color {truecolor,256,16,8,mono}`
+and `--charset {unicode,ascii}`, or in the settings. Ads: `--adblock skip` (default) or
+`block` (stronger, also strips ad data – switch back to `skip` if videos stop starting).
+All options: `./ytterm.py --help`.
 
-| Where       | Key                          | Action                                  |
-|-------------|------------------------------|-----------------------------------------|
-| search box  | type + Enter                 | search                                  |
-|             | ← → Home End, Ctrl-A/E/U/W/K | edit the query                          |
-|             | ↑ ↓                          | previous searches                       |
-| result list | ↑ ↓ j k PgUp PgDn Home End   | select                                  |
-|             | Enter                        | play                                    |
-|             | / Tab                        | back to the search box                  |
-| player      | space / k                    | pause / resume                          |
-|             | ← → / j l / ↓ ↑              | seek 5 / 10 / 30 s                      |
-|             | 0–9                          | jump to 0–90 %                          |
-|             | , .                          | slower / faster                         |
-|             | n p                          | next / previous result                  |
-|             | v                            | stream quality                          |
-|             | c                            | colour mode (try it on a TTY)           |
-|             | - +                          | redraw threshold                        |
-|             | i / s                        | title + channel / statistics            |
-|             | b Esc Backspace              | back to the results                     |
-| everywhere  | ? F1 / o Ctrl-O F2           | help / settings                         |
-|             | Ctrl-L / Ctrl-Z / q Ctrl-C   | redraw / suspend (`fg` to continue) / quit |
-
-## Terminals and TTYs
-
-The terminal is detected from `TERM`, `COLORTERM` and the locale:
-
-| Terminal                                   | Colours     | Characters |
-|--------------------------------------------|-------------|------------|
-| most emulators (`COLORTERM=truecolor`, …)  | 24-bit      | half-blocks |
-| macOS Terminal.app, GNU screen             | 256         | half-blocks |
-| `*-16color`, `ansi`, …                     | 16          | half-blocks |
-| Linux console (`TERM=linux`)               | 16 fg / 8 bg (VGA palette), dithered | half-blocks, CP437-safe UI |
-| `vt100`, `vt220`, `dumb`                   | none – ASCII art (` .:-=+*#%@`) | ASCII |
-| any terminal without a UTF-8 locale        | as detected | ASCII: one pixel per cell, titles transliterated |
-
-Override it with `--color {truecolor,256,16,8,mono}` and
-`--charset {unicode,ascii}`, or in the settings (they are saved).
-`--tty` forces the Linux-console behaviour (8 colours, no alternate screen,
-max 15 fps, 240p) – useful over serial lines or when `TERM` is wrong.
-In 256/16/8-colour and mono modes ordered dithering gives smoother gradients
-(`--no-dither` turns it off). Output is limited adaptively, so slow terminals
-drop cells instead of lagging behind.
-
-## Ads and sponsor segments
-
-The `Ads` setting (`--adblock`):
-
-* `skip` (default) – clicks *Skip*, fast-forwards unskippable ads (16× and to
-  their end), shows “Skipping an ad…” instead of the ad, closes the
-  “Continue watching?” and ad-blocker pop-ups and resumes playback.
-* `block` – additionally removes the ad schedule (`adPlacements`, `adSlots`,
-  `playerAds`) from YouTube's player data and blocks ad / ad-tracking requests.
-  This is stronger, but YouTube changes often – if videos stop starting,
-  switch back to `skip`.
-* `off` – ads play normally.
-
-Sponsor segments are skipped with [SponsorBlock](https://sponsor.ajay.app)
-(only a 4-character hash prefix of the video ID is sent). Categories can be
-set in the config file; `--no-sponsorblock` turns it off. Skipped parts are
-marked on the progress bar.
-
-## Settings and files
-
-| File | Content |
-|------|---------|
-| `~/.config/ytterm/config.json` | settings (changed in the app with `o`, command line options override them for one run) |
-| `~/.local/state/ytterm/state.json` | search history and positions of unfinished videos (resume) |
-| `~/.cache/ytterm.log` | log for bug reports |
-
-Example `config.json`:
-
-```json
-{
-  "browser": "chromium",
-  "quality": "small",
-  "fps": 20,
-  "color": "auto",
-  "adblock": "skip",
-  "sponsorblock": true,
-  "sponsor_categories": ["sponsor", "selfpromo", "interaction", "intro"],
-  "on_end": "next",
-  "resume": true,
-  "rate": 1.25
-}
-```
-
-## Troubleshooting
-
-* **“YouTube wants a CAPTCHA”** – YouTube blocks your IP (VPN, data centre,
-  too many requests). Try later or from another network.
-* **The video does not start** – slow connection: `--timeout 120 -q small`.
-  A screenshot of the page is saved to `~/.cache/ytterm-debug.png`.
-* **Garbled colours** – your terminal probably has no 24-bit colour:
-  `--color 256` (or set it in the settings).
-* **Boxes / question marks instead of blocks** – no UTF-8 locale or font:
-  `--charset ascii`.
+**Trouble?** “YouTube wants a CAPTCHA” means YouTube blocks your IP (VPN, too many
+requests). Slow loading: `--timeout 120 -q small`. Log: `~/.cache/ytterm.log`.
